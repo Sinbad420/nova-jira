@@ -20,6 +20,7 @@ flowchart LR
 | Forge module | What it does |
 |---|---|
 | `webtrigger` | Takes one finished call, scores urgency, creates the issue (priority, labels `nova-call` / `urgent` / `booked`) and saves the call as an issue property |
+| `jira:projectPage` (UI Kit) | **Nova calls** tab: this week's calls, urgent first, plus a **Send a test call** button so anyone can try it without a phone line |
 | `jira:issuePanel` (UI Kit) | Shows the caller, phone, urgency badge, booked time and summary on the ticket |
 | `rovo:agent` | Nova Call Desk: answers "what came in today", "which are urgent", marks calls as called back |
 | `action` x2 | `get-calls` (JQL over `nova-call` issues) and `mark-called-back` (comment + label) |

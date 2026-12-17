@@ -1,6 +1,6 @@
 # Codegeist 2026: Nova for Jira
 
-Deadline: **Mon Dec 22, 2026, 1:00 pm Calgary time.**
+Deadline: **Tue Dec 22, 2026, 1:00 pm Calgary time** (12:00 pm Pacific).
 
 ## 1. Reigan's steps (about 15 minutes, you type all passwords)
 
@@ -42,6 +42,16 @@ Nova runs on Twilio ConversationRelay. A small bridge reads Nova's call log (rea
 
 **What's next.** Jira Service Management queues and SLAs for urgent calls, a Confluence daily call report, and two-way sync, so "called back" in Jira tells Nova on the caller's next call.
 
+**Testing instructions for judges (about 2 minutes, no phone line needed):**
+1. Open the installation link and install Nova for Jira on your Jira site.
+2. Open any Jira software project (or create a Kanban project). In the project's tabs, open **Nova calls**.
+3. Press **Send a test call** a few times. Each press makes a realistic sample call (gas smell, burst pipe, fence quote, leaking deck, stain question) as a work item. Urgent ones go to the top with Highest priority and an `urgent` label.
+4. Open a ticket, click the apps icon next to its title, then **Nova call** to see the call panel.
+5. Open **Ask Rovo**, switch the agent to **Nova Call Desk**, and ask "Which calls are urgent?" Then say "I called NOVA-1 back" (use your own ticket key) and confirm.
+6. The same two actions are exposed as Rovo MCP tools (`get-calls`, `mark-called-back`) through the `rovo:mcp` module.
+
+In production, the read-only bridge (`bridge/bridge.js`) posts each real call that Nova answers to the app's web trigger. See the README.
+
 **Built with:** Atlassian Forge, Jira, Rovo, UI Kit, Node.js, Twilio ConversationRelay.
 
 ## 3. Video shot list (under 5 min, film with the Twilio video)
@@ -56,7 +66,11 @@ Nova runs on Twilio ConversationRelay. A small bridge reads Nova's call log (rea
 | 3:40-4:20 | manifest.yml on screen: web trigger, issue panel, Rovo agent, MCP server | "All Forge: web trigger, UI Kit panel, a Rovo agent, and the same actions as an MCP server." |
 | 4:20-4:45 | You | "Nova for Jira: no call lost, the urgent ones first." |
 
-Tip: before filming, run `node bridge/bridge.js --demo` twice to put a couple of example tickets on the board. Upload to YouTube as **Public** or **Unlisted**, then paste the link in Devpost.
+Tip: before filming, run `node bridge/bridge.js --demo` twice to put a couple of example tickets on the board. Upload to YouTube as **Public** (the rules say public; unlisted is not enough), then paste the link in Devpost.
+
+**Video rules (from the official rules):** one video, under 5 minutes (judges stop at 5:00); show the app actually working in Jira; English; no copyrighted music and no other companies' logos (say "Twilio" if you like, but don't show logos); point out the bonus-prize parts (Rovo agent, MCP server).
+
+**Judges score 5 things equally:** working non-trivial tech, complete product feel, real problem for a real audience, new idea, and a clear video. So the video must say who it's for (trades owners who miss calls), show it working end to end, and show it's more than one hard-coded path.
 
 ## 4. Where things are (Dec 17)
 

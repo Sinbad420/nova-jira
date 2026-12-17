@@ -26,7 +26,12 @@ export async function intake(req) {
   if (!secret || req.headers?.['x-nova-secret']?.[0] !== secret) return json(401, { error: 'bad secret' });
   let c;
   try { c = JSON.parse(req.body || '{}'); } catch { return json(400, { error: 'body must be JSON' }); }
+  try { return json(201, await createCall(c, PROJECT)); }
+  catch (e) { console.error(e.message); return json(502, { error: 'Jira refused the issue' }); }
+}
 
+// Turns one call into a Jira issue in `project`. Shared by the web trigger and the "Send a test call" button.
+async function createCall(c, project) {
   const call = {
     name: str(c.name, 80) || 'Unknown caller',
     phone: str(c.phone, 20),
@@ -41,7 +46,7 @@ export async function intake(req) {
   call.why = u.why;
 
   const fields = {
-    project: { key: PROJECT },
+    project: { key: project },
     issuetype: { name: ISSUE_TYPE },
     summary: `${u.level === 'Urgent' ? 'URGENT: ' : ''}${call.topic} - ${call.name}`.slice(0, 250),
     labels: ['nova-call', ...(u.level === 'Urgent' ? ['urgent'] : []), ...(call.booking ? ['booked'] : [])],
@@ -56,13 +61,37 @@ export async function intake(req) {
     },
   };
   const priority = { Urgent: 'Highest', High: 'High', Normal: 'Medium' }[u.level];
-  let res = await jira(route`/rest/api/3/issue`, 'POST', { fields: { ...fields, priority: { name: priority } } });
+  const post = f => jira(route`/rest/api/3/issue`, 'POST', { fields: f });
+  let res = await post({ ...fields, priority: { name: priority } });
   // Some project types hide the priority field; retry without it rather than lose the call.
-  if (res.status === 400) res = await jira(route`/rest/api/3/issue`, 'POST', { fields });
-  if (!res.ok) { const t = await res.text(); console.error('create issue failed', res.status, t); return json(502, { error: 'Jira refused the issue', status: res.status }); }
+  if (res.status === 400) res = await post(fields);
+  // Projects without a "Task" type (service desks, business projects): use the project's first normal type.
+  if (res.status === 400) {
+    const types = (await (await jira(route`/rest/api/3/project/${project}`)).json()).issueTypes || [];
+    const t = types.find(t => !t.subtask);
+    if (t) res = await post({ ...fields, issuetype: { id: t.id } });
+  }
+  if (!res.ok) throw new Error(`create issue failed ${res.status} ${await res.text()}`);
   const { key } = await res.json();
   await jira(route`/rest/api/3/issue/${key}/properties/${PROP}`, 'PUT', call);
-  return json(201, { key, urgency: u.level });
+  return { key, urgency: u.level };
+}
+
+// Made-up calls for the "Send a test call" button, so anyone can try the app without a phone line.
+const SAMPLES = [
+  { name: 'Dana', phone: '+15875550101', topic: 'gas smell near furnace', summary: 'Dana smells gas by the furnace in the basement. Nova told her to leave the house and call the gas company first, then booked a callback.', booking: { kind: 'callback', address: '12 Elm St NW' } },
+  { name: 'Marcus', phone: '+15875550102', topic: 'new fence estimate', summary: 'Marcus wants a quote for a 60 ft cedar fence in spring. Nova booked a free on-site estimate.', booking: { kind: 'estimate', address: '88 Ridge Rd SW' } },
+  { name: 'Priya', phone: '+15875550103', topic: 'leaking deck drain', summary: 'Water is leaking under Priya\'s deck onto the patio when it rains. She asked if someone can look this week.', booking: null },
+  { name: 'Tom', phone: '+15875550104', topic: 'burst pipe in garage', summary: 'A pipe burst in Tom\'s garage and water is everywhere. Nova told him to shut the main water valve and transferred him to the owner.', booking: null },
+  { name: 'Ana', phone: '+15875550105', topic: 'deck stain question', summary: 'Ana asked which stain lasts longest on a cedar deck. Nova answered and offered a callback; she said she will call back in spring.', booking: null },
+];
+
+function sampleCall() {
+  const s = SAMPLES[Math.floor(Math.random() * SAMPLES.length)];
+  const d = new Date(Date.now() + 26 * 3600e3); // tomorrow, same hour, rounded
+  const when = d.toISOString().slice(0, 11) + String(9 + (d.getUTCMinutes() % 7)).padStart(2, '0') + ':00';
+  // shortcut: sample times assume Calgary winter time (UTC-7); real calls get local time from the bridge
+  return { ...s, at: new Date().toISOString(), atLocal: new Date(Date.now() - 7 * 3600e3).toISOString().slice(0, 16), booking: s.booking && { ...s.booking, when } };
 }
 
 // ---------- Issue panel: shows the call details on the ticket ----------
@@ -74,12 +103,15 @@ resolver.define('getCall', async ({ context }) => {
   const call = (await res.json()).value;
   return { ...call, calledSay: call.atLocal ? spoken(call.atLocal) : call.at, bookedSay: call.booking ? `${call.booking.kind} ${spoken(call.booking.when)}${call.booking.address ? ' at ' + call.booking.address : ''}` : '' };
 });
+resolver.define('listCalls', async ({ context }) => getCalls({ since: 'week', project: context.extension.project.key }));
+resolver.define('sendTest', async ({ context }) => createCall(sampleCall(), context.extension.project.key));
 export const panel = resolver.getDefinitions();
 
 // ---------- Rovo agent + MCP actions ----------
 export async function getCalls(payload) {
   const since = { yesterday: 'startOfDay(-1)', week: 'startOfDay(-7)' }[String(payload.since || '').toLowerCase()] || 'startOfDay()';
-  const jql = `labels = nova-call AND created >= ${since}${payload.urgentOnly === true || payload.urgentOnly === 'true' ? ' AND labels = urgent' : ''} ORDER BY created DESC`;
+  const proj = /^[A-Z][A-Z0-9_]+$/.test(payload.project || '') ? `project = ${payload.project} AND ` : '';
+  const jql = `${proj}labels = nova-call AND created >= ${since}${payload.urgentOnly === true || payload.urgentOnly === 'true' ? ' AND labels = urgent' : ''} ORDER BY created DESC`;
   const res = await jira(route`/rest/api/3/search/jql?jql=${jql}&maxResults=50&fields=summary,status,created&properties=${PROP}`);
   if (!res.ok) return { error: `Jira search failed (${res.status})` };
   const { issues = [] } = await res.json();

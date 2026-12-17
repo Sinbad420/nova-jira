@@ -13,6 +13,13 @@ modules:
       render: native
       title: Nova call
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  jira:projectPage:
+    - key: nova-calls-page
+      resource: page
+      resolver:
+        function: panel-resolver
+      render: native
+      title: Nova calls
   rovo:agent:
     - key: nova-call-desk
       name: Nova Call Desk
@@ -94,6 +101,8 @@ modules:
 resources:
   - key: panel
     path: src/frontend/panel.jsx
+  - key: page
+    path: src/frontend/page.jsx
 permissions:
   scopes:
     - read:jira-work
