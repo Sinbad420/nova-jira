@@ -1,0 +1,17 @@
+{
+  "name": "nova-for-jira",
+  "version": "1.0.0",
+  "description": "Every call Nova, the AI phone receptionist, answers becomes a Jira ticket; ask a Rovo agent what came in.",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "@forge/api": "*",
+    "@forge/bridge": "*",
+    "@forge/react": "*",
+    "@forge/resolver": "*",
+    "react": "^18.3.1"
+  }
+}

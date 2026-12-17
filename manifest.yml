@@ -1,0 +1,106 @@
+modules:
+  webtrigger:
+    - key: nova-call
+      function: intake
+      urlFormat: v2
+      response:
+        type: dynamic
+  jira:issuePanel:
+    - key: nova-call-panel
+      resource: panel
+      resolver:
+        function: panel-resolver
+      render: native
+      title: Nova call
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  rovo:agent:
+    - key: nova-call-desk
+      name: Nova Call Desk
+      description: Answers questions about the phone calls Nova, the AI receptionist,
+        took for the business.
+      prompt: >
+        You help a small trades business (decks, fences, plumbing, heating) keep
+        up with the phone calls that Nova, their AI phone receptionist,
+        answered. Every call is a Jira issue labelled nova-call.
+
+        Use the get-calls action to look calls up. Pick "since" from the
+        question: today, yesterday or week. Set urgentOnly to true when they ask
+        about urgent or emergency calls.
+
+        Answer short and plain, like a dispatcher. List urgent calls first. For
+        each call give the issue key, caller name, phone number, the problem in
+        a few words, and the booked time if there is one. If nothing matches,
+        say so in one line.
+
+        When the user says they called someone back or dealt with a call, use
+        mark-called-back with that issue key, then confirm in one line.
+      conversationStarters:
+        - What calls came in today?
+        - Which calls are urgent?
+        - Who still needs a call back this week?
+      actions:
+        - get-calls
+        - mark-called-back
+  rovo:mcp:
+    - key: nova-calls-mcp
+      name: Nova calls
+      tools:
+        - get-calls
+        - mark-called-back
+  action:
+    - key: get-calls
+      name: Get Nova calls
+      function: fn-get-calls
+      actionVerb: GET
+      description: >
+        Lists the phone calls Nova answered, newest first, with caller, phone,
+        problem, urgency, booked time and Jira status.
+      inputs:
+        since:
+          title: Since
+          type: string
+          required: false
+          description: "How far back to look: today, yesterday or week. Default today."
+        urgentOnly:
+          title: Urgent only
+          type: boolean
+          required: false
+          description: "true to list only urgent calls"
+    - key: mark-called-back
+      name: Mark called back
+      function: fn-mark-called-back
+      actionVerb: UPDATE
+      description: Records on a Nova call issue that the caller was called back.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: "The Jira issue key of the call, like NOVA-12"
+        note:
+          title: Note
+          type: string
+          required: false
+          description: "Optional short note about the call back"
+  function:
+    - key: intake
+      handler: index.intake
+    - key: panel-resolver
+      handler: index.panel
+    - key: fn-get-calls
+      handler: index.getCalls
+    - key: fn-mark-called-back
+      handler: index.markCalledBack
+resources:
+  - key: panel
+    path: src/frontend/panel.jsx
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/f5445323-1ed2-4d98-8eaf-1162f3f571fb
