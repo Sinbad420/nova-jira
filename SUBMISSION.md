@@ -57,3 +57,10 @@ Nova runs on Twilio ConversationRelay. A small bridge reads Nova's call log (rea
 | 4:20-4:45 | You | "Nova for Jira: no call lost, the urgent ones first." |
 
 Tip: before filming, run `node bridge/bridge.js --demo` twice to put a couple of example tickets on the board. Upload to YouTube as **Public** or **Unlisted**, then paste the link in Devpost.
+
+## 4. Where things are (Dec 17)
+
+- Demo site with Rovo: https://one-atlas-tlrp.atlassian.net (free, expires about Mar 17, 2027). Backup site: dolen-nova.atlassian.net (no Rovo).
+- **Judges' install link:** https://developer.atlassian.com/console/myapps/f5445323-1ed2-4d98-8eaf-1162f3f571fb/manage/distribution > Installation link > copy icon. Paste it into Devpost.
+- Repo: https://github.com/Sinbad420/nova-jira (private until Reigan OKs public; the privacy/terms links need it public).
+- Film from the demo site: the board, a ticket, Apps icon > Nova call, then Ask Rovo > switch agent > Nova Call Desk.
