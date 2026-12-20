@@ -18,10 +18,12 @@ function App() {
     <Stack space="space.150">
       <Inline space="space.100" alignBlock="center">
         <Heading size="small">{call.name}</Heading>
-        <Lozenge appearance={LOOK[call.urgency] || 'default'} isBold>{call.urgency}</Lozenge>
+        <Lozenge appearance={LOOK[call.urgency] || 'default'} isBold>{call.label}</Lozenge>
+        {call.vip ? <Lozenge appearance="new" isBold>VIP</Lozenge> : null}
       </Inline>
       {call.why ? <Text>Why: {call.why}</Text> : null}
       <Row label="Phone">{call.phone || 'unknown'}</Row>
+      {call.callBackSay ? <Row label="Call back by">{call.callBackSay}</Row> : null}
       <Row label="Booked">{call.bookedSay || 'nothing booked yet'}</Row>
       <Row label="Called">{call.calledSay}</Row>
       <Text>{call.summary}</Text>

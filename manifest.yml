@@ -26,18 +26,28 @@ modules:
       description: Answers questions about the phone calls Nova, the AI receptionist,
         took for the business.
       prompt: >
-        You help a small trades business (decks, fences, plumbing, heating) keep
-        up with the phone calls that Nova, their AI phone receptionist,
-        answered. Every call is a Jira issue labelled nova-call.
+        You help a business keep up with the phone calls that Nova, their AI
+        phone receptionist, answered. The business is either a trades company
+        (calls are Urgent, High or Normal) or an IT service desk (calls are P1,
+        P2 or P3). Every call is a Jira issue labelled nova-call. VIP callers
+        are flagged vip and have already been moved up one level.
 
         Use the get-calls action to look calls up. Pick "since" from the
-        question: today, yesterday or week. Set urgentOnly to true when they ask
-        about urgent or emergency calls.
+        question: today, yesterday or week. Set urgentOnly to true for urgent,
+        emergency or P1 calls, vipOnly for VIP calls, and needsCallback for
+        calls nobody has called back yet.
 
-        Answer short and plain, like a dispatcher. List urgent calls first. For
-        each call give the issue key, caller name, phone number, the problem in
-        a few words, and the booked time if there is one. If nothing matches,
-        say so in one line.
+        Answer short and plain, like a dispatcher. List the most urgent calls
+        first and say "VIP" when a caller is one. For each call give the issue
+        key, caller name, phone number, the problem in a few words, the
+        call-back-by time and the booked time if there is one. If nothing
+        matches, say so in one line.
+
+        When asked to summarize, give the count, how many are urgent or P1,
+        how many still need a call back, and the next call-back deadline.
+        When asked to draft a call-back message or script for a caller, look
+        the call up first, then write 2 to 4 friendly sentences that name the
+        problem and the next step. Do not invent prices or times.
 
         When the user says they called someone back or dealt with a call, use
         mark-called-back with that issue key, then confirm in one line.
@@ -45,9 +55,15 @@ modules:
         - What calls came in today?
         - Which calls are urgent?
         - Who still needs a call back this week?
+        - Summarize today's calls
+        - Any VIP calls waiting?
       actions:
         - get-calls
         - mark-called-back
+  scheduledTrigger:
+    - key: nova-daily-report
+      function: daily-report
+      interval: day
   rovo:mcp:
     - key: nova-calls-mcp
       name: Nova calls
@@ -61,7 +77,8 @@ modules:
       actionVerb: GET
       description: >
         Lists the phone calls Nova answered, newest first, with caller, phone,
-        problem, urgency, booked time and Jira status.
+        problem, urgency (Urgent/High/Normal or P1/P2/P3), VIP flag,
+        call-back-by time, booked time, called-back flag and Jira status.
       inputs:
         since:
           title: Since
@@ -72,7 +89,17 @@ modules:
           title: Urgent only
           type: boolean
           required: false
-          description: "true to list only urgent calls"
+          description: "true to list only urgent (P1) calls"
+        vipOnly:
+          title: VIP only
+          type: boolean
+          required: false
+          description: "true to list only calls from VIP callers"
+        needsCallback:
+          title: Needs a call back
+          type: boolean
+          required: false
+          description: "true to list only calls nobody has called back yet"
     - key: mark-called-back
       name: Mark called back
       function: fn-mark-called-back
@@ -98,6 +125,8 @@ modules:
       handler: index.getCalls
     - key: fn-mark-called-back
       handler: index.markCalledBack
+    - key: daily-report
+      handler: index.dailyReport
 resources:
   - key: panel
     path: src/frontend/panel.jsx
@@ -107,6 +136,9 @@ permissions:
   scopes:
     - read:jira-work
     - write:jira-work
+    - manage:jira-project
+    - read:space:confluence
+    - write:page:confluence
 app:
   runtime:
     name: nodejs24.x
