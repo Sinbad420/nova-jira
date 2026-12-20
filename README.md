@@ -47,3 +47,11 @@ node bridge/bridge.js          # watches for real calls
 ## License
 
 MIT
+
+## New: IT service desk mode, call-back times and Confluence reports
+
+- **Business type** (Settings on the Nova calls page): *Trades* (Urgent / High / Normal) or *IT service desk* (P1 / P2 / P3). Outages, security incidents and "nobody can work" are P1; a blocked person is P2; the rest P3.
+- **VIP callers**: list names or numbers; their calls move up one level and get a `vip` label.
+- **Call back by**: 1 hour for urgent, 4 hours for high, next day for normal, also set as the Jira due date.
+- **Confluence call report**: posted daily by a `scheduledTrigger`, or with the *Post report to Confluence* button.
+- **Rovo agent**: finds VIP calls, lists who still needs a call back, summarizes the day and drafts call-back messages.
